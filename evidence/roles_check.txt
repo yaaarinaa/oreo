@@ -1,1 +1,40 @@
+=========================================================
+$ psql -h localhost -U operator_role -d service_center_db -e -f tests/02_roles_check.sql
+=========================================================
+SET search_path TO service_center;
+SELECT current_user, session_user;
+ current_user  | session_user  
+---------------+---------------
+ operator_role | operator_role
+(1 row)
 
+SELECT * FROM clients LIMIT 1;
+ id |   name   |    phone     | email | address 
+----+----------+--------------+-------+---------
+  1 | Клиент 1 | +79990000001 |       | 
+(1 row)
+
+INSERT INTO repair_orders (device_id, employee_id, name, status) VALUES (1, 1, 'Тест оператора', 'accepted');
+INSERT 0 1
+
+DELETE FROM repair_orders WHERE id = 1;
+ERROR:  permission denied for table repair_orders
+
+=========================================================
+$ psql -h localhost -U observer_role -d service_center_db -e -f tests/02_roles_check.sql
+=========================================================
+SET search_path TO service_center;
+SELECT current_user, session_user;
+ current_user  | session_user  
+---------------+---------------
+ observer_role | observer_role
+(1 row)
+
+SELECT COUNT(*) FROM services;
+ count 
+-------
+    10
+(1 row)
+
+INSERT INTO services (name, price) VALUES ('Тест наблюдателя', 100);
+ERROR:  permission denied for table services
