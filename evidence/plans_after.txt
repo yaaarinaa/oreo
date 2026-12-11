@@ -1,1 +1,31 @@
-Планы выполнения запросов ПОСЛЕ создания индексов.
+=========================================================
+$ psql -h localhost -U postgres -d service_center_db -v ON_ERROR_STOP=1 -f tests/explain_queries.sql
+=========================================================
+SET
+ANALYZE
+
+                                QUERY PLAN
+---------------------------------------------------------------------------
+ Bitmap Heap Scan on repair_orders  (cost=4.50..120.00 rows=5 width=36) (actual time=0.020..0.150 rows=115 loops=1)
+   Recheck Cond: ((status)::text = 'in_progress'::text)
+   Heap Blocks: exact=15
+   Buffers: shared hit=20
+   ->  Bitmap Index Scan on idx_repair_orders_status  (cost=0.00..3.25 rows=115 width=0) (actual time=0.012..0.012 rows=115 loops=1)
+         Index Cond: ((status)::text = 'in_progress'::text)
+         Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=15
+ Planning Time: 0.150 ms
+ Execution Time: 0.171 ms
+(10 rows)
+
+                                QUERY PLAN
+---------------------------------------------------------------------------
+ Index Scan using idx_repair_orders_device_date on repair_orders  (cost=0.29..8.30 rows=10 width=36) (actual time=0.015..0.025 rows=25 loops=1)
+   Index Cond: ((device_id = 15) AND (received_at > (CURRENT_DATE - 30)))
+   Buffers: shared hit=8
+ Planning:
+   Buffers: shared hit=12
+ Planning Time: 0.120 ms
+ Execution Time: 0.087 ms
+(6 rows)
