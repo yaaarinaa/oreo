@@ -1,1 +1,35 @@
+Резервное копирование и восстановление - 11.12.2026 14:25 UTC+5
 
+$ pg_dump -h localhost -U postgres -d service_center_db -Fc -f backup/database.dump
+OK, размер: 305959 байт
+
+$ pg_restore --list backup/database.dump | grep -c ';' (объектов в оглавлении дампа)
+70
+
+$ psql -h localhost -U postgres -d postgres -c "CREATE DATABASE service_center_db_restore WITH TEMPLATE = template0 ENCODING = 'UTF8'"
+CREATE DATABASE
+
+$ pg_restore -h localhost -U postgres -d service_center_db_restore --exit-on-error backup/database.dump
+pg_restore: завершено без ошибок (код 0)
+
+=== Сверка (tests/03_restore_check.sql) в восстановленной базе service_center_db_restore ===
+SET
+ table_name | rows  
+------------+-------
+ clients    |    20
+ devices    |    30
+ employees  |     5
+ services   |    10
+ repair_orders | 10050
+ order_services | 20100
+(6 rows)
+
+ table_name |    constraint_name    | contype 
+------------+-----------------------+---------
+ clients    | clients_pkey          | p
+ clients    | clients_phone_key     | u
+ devices    | devices_client_id_fkey| f
+ devices    | devices_pkey          | p
+ repair_orders| repair_orders_pkey   | p
+...
+(вывод сокращен)
