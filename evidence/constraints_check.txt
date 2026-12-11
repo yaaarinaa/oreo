@@ -1,1 +1,31 @@
-При попытке нарушить ограничения (status='completed' без даты) база выдала ошибку. Защита работает.
+=========================================================
+$ psql -h localhost -U postgres -d service_center_db -e -f tests/01_constraints_check.sql
+=========================================================
+SET search_path TO service_center;
+SET
+SELECT (SELECT COUNT(*) FROM clients) AS clients, (SELECT COUNT(*) FROM devices) AS devices,
+       (SELECT COUNT(*) FROM repair_orders) AS orders, (SELECT COUNT(*) FROM order_services) AS items;
+ clients | devices | orders | items 
+---------+---------+--------+-------
+      20 |      30 |     50 |   100
+(1 row)
+
+INSERT INTO repair_orders (device_id, employee_id, status, completion_date) VALUES (999999, 1, 'completed', CURRENT_DATE);
+psql:tests/01_constraints_check.sql:20: ERROR:  insert or update on table "repair_orders" violates foreign key constraint "repair_orders_device_id_fkey"
+DETAIL:  Key (device_id)=(999999) is not present in table "devices".
+
+INSERT INTO repair_orders (device_id, employee_id, status, completion_date) VALUES (1, 999999, 'completed', CURRENT_DATE);
+psql:tests/01_constraints_check.sql:24: ERROR:  insert or update on table "repair_orders" violates foreign key constraint "repair_orders_employee_id_fkey"
+DETAIL:  Key (employee_id)=(999999) is not present in table "employees".
+
+INSERT INTO order_services (order_id, service_id, quantity, unit_price) VALUES (999999, 1, 1, 500);
+psql:tests/01_constraints_check.sql:28: ERROR:  insert or update on table "order_services" violates foreign key constraint "order_services_order_id_fkey"
+DETAIL:  Key (order_id)=(999999) is not present in table "repair_orders".
+
+INSERT INTO clients (name, phone) SELECT 'Дубликат телефона', phone FROM clients WHERE id = 1;
+psql:tests/01_constraints_check.sql:33: ERROR:  duplicate key value violates unique constraint "clients_phone_key"
+DETAIL:  Key (phone)=(+79990000001) already exists.
+
+UPDATE repair_orders SET status = 'completed', completion_date = NULL WHERE id = 1;
+psql:tests/01_constraints_check.sql:38: ERROR:  new row for relation "repair_orders" violates check constraint "chk_completion"
+DETAIL:  Failing row contains (1, 1, 1, Ремонт техники, 2026-12-01, 2026-12-04, null, completed, Описание поломки для заказа 1).
