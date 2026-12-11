@@ -1,1 +1,53 @@
-Транзакции D01-D04 выполнены. COMMIT сохранил данные, ROLLBACK отменил.
+=========================================================
+$ psql -h localhost -U postgres -d service_center_db -v ON_ERROR_STOP=1 -e -f sql/05_dml_transactions.sql
+=========================================================
+SET search_path TO service_center;
+SET
+BEGIN;
+BEGIN
+INSERT INTO clients (name, phone) VALUES ('Тестов Тест Тестович (D01)', '+70000000001');
+INSERT 0 1
+INSERT INTO devices (client_id, name, device_type, brand, model, serial_number)
+SELECT client_id, 'Смартфон', 'Смартфон', 'Тестовая модель D01', 'TEST-D01-0001' FROM clients WHERE phone = '+70000000001';
+INSERT 0 1
+INSERT INTO repair_orders (device_id, employee_id, planned_date, status)
+SELECT device_id, 2, CURRENT_DATE + 7, 'accepted' FROM devices WHERE serial_number = 'TEST-D01-0001';
+INSERT 0 1
+INSERT INTO order_services (order_id, service_id, quantity, unit_price)
+SELECT order_id, service_id, 1, price FROM repair_orders, services WHERE device_id = (SELECT id FROM devices WHERE serial_number = 'TEST-D01-0001') AND name = 'Диагностика';
+INSERT 0 1
+COMMIT;
+COMMIT
+SELECT r.id AS order_id, r.received_at, r.planned_date, r.status, COUNT(os.id) AS items_count, SUM(os.quantity * os.unit_price) AS order_total
+FROM repair_orders r JOIN order_services os ON r.id = os.order_id
+WHERE r.device_id = (SELECT id FROM devices WHERE serial_number = 'TEST-D01-0001')
+GROUP BY r.id;
+ order_id | received_at | planned_date |  status  | items_count | order_total 
+----------+-------------+--------------+----------+-------------+-------------
+       51 | 2026-12-11  | 2026-12-18   | accepted |           1 |      500.00
+(1 row)
+
+BEGIN;
+BEGIN
+UPDATE repair_orders SET status = 'completed', completion_date = CURRENT_DATE
+WHERE device_id = (SELECT id FROM devices WHERE serial_number = 'TEST-D01-0001');
+UPDATE 1
+COMMIT;
+COMMIT
+SELECT id, status, received_at, completion_date FROM repair_orders WHERE device_id = (SELECT id FROM devices WHERE serial_number = 'TEST-D01-0001');
+ order_id |  status   | received_at | completion_date 
+----------+-----------+-------------+-----------------
+       51 | completed | 2026-12-11  | 2026-12-11
+(1 row)
+
+BEGIN;
+BEGIN
+DELETE FROM repair_orders WHERE device_id = (SELECT id FROM devices WHERE serial_number = 'TEST-D01-0001');
+DELETE 1
+ROLLBACK;
+ROLLBACK
+SELECT id, status FROM repair_orders WHERE device_id = (SELECT id FROM devices WHERE serial_number = 'TEST-D01-0001');
+ order_id |  status   
+----------+-----------
+       51 | completed 
+(1 row)
