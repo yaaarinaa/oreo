@@ -64,3 +64,34 @@ FROM service_center.repair_orders r
 JOIN service_center.order_services os ON r.id = os.order_id
 JOIN service_center.services s ON os.service_id = s.id
 WHERE s.name = 'Диагностика';
+
+-- Q11: поиск клиентов по части имени (ILIKE)
+SELECT id, name, phone
+FROM service_center.clients
+WHERE name ILIKE '%Клиент 1%';
+
+-- Q12: клиенты без заказов
+SELECT c.id, c.name
+FROM service_center.clients c
+LEFT JOIN service_center.devices d ON d.client_id = c.id
+LEFT JOIN service_center.repair_orders r ON r.device_id = d.id
+WHERE r.id IS NULL;
+
+-- Q13: средняя стоимость заказов, у которых есть позиции
+SELECT AVG(order_total) AS avg_order_cost
+FROM (
+    SELECT r.id, SUM(os.quantity * os.unit_price) AS order_total
+    FROM service_center.repair_orders r
+    JOIN service_center.order_services os ON os.order_id = r.id
+    GROUP BY r.id
+) AS sub;
+
+-- Q14: месячная сводка (кол-во заказов и выручка по месяцам)
+SELECT 
+    DATE_TRUNC('month', r.received_at)::date AS month,
+    COUNT(DISTINCT r.id) AS orders_count,
+    COALESCE(SUM(os.quantity * os.unit_price), 0) AS revenue
+FROM service_center.repair_orders r
+LEFT JOIN service_center.order_services os ON os.order_id = r.id
+GROUP BY DATE_TRUNC('month', r.received_at)
+ORDER BY month;
