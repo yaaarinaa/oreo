@@ -18,7 +18,8 @@ CREATE TABLE service_center.employees (
 
 CREATE TABLE service_center.devices (
     id SERIAL PRIMARY KEY,
-    client_id INT NOT NULL REFERENCES service_center.clients(id) ON DELETE CASCADE, 
+    client_id INT NOT NULL REFERENCES service_center.clients(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
     device_type VARCHAR(50),
     brand VARCHAR(50),
     model VARCHAR(100),
