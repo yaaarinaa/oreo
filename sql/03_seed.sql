@@ -24,7 +24,7 @@ FROM generate_series(1, 20) AS i;
 -- 3. Устройства (30 штук). Привязываем к первым 20 клиентам (у кого-то будет 2 устройства)
 INSERT INTO service_center.devices (client_id, name, device_type, brand, model, serial_number)
 SELECT 
-    (i % 20) + 1, -- распределяем по клиентам от 1 до 20
+    (i % 20) + 1,
     'Устройство ' || i,
     CASE WHEN i % 3 = 0 THEN 'Ноутбук' WHEN i % 3 = 1 THEN 'Смартфон' ELSE 'Планшет' END,
     CASE WHEN i % 2 = 0 THEN 'Apple' ELSE 'Samsung' END,
